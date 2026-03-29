@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NPM Points - Network</title>
+    <title>NPM Points</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
@@ -32,6 +32,7 @@
             color: #f8fafc; 
             background-image: radial-gradient(circle at top right, #1e3a8a 0%, #0f172a 40%);
             background-attachment: fixed;
+            overflow-x: hidden;
         }
         
         .glass-panel { 
@@ -44,11 +45,10 @@
         
         .hide { display: none !important; }
         .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .fade-out { animation: fadeOut 0.3s ease-in forwards; }
         
-        @keyframes fadeIn { 
-            from { opacity: 0; transform: translateY(10px); } 
-            to { opacity: 1; transform: translateY(0); } 
-        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.9); } }
 
         /* Modern Scrollbar */
         ::-webkit-scrollbar { width: 6px; }
@@ -59,22 +59,47 @@
 </head>
 <body class="min-h-screen flex flex-col font-sans">
     
-    <!-- SYSTEM LOCK OVERLAY -->
-    <div id="systemLockOverlay" class="hide fixed inset-0 z-[999] bg-slate-900/95 backdrop-blur-xl flex flex-col items-center justify-center text-center">
-        <i class="fa-solid fa-lock text-7xl text-red-500 mb-6 animate-pulse shadow-red-500/50 drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]"></i>
-        <h1 class="text-4xl md:text-5xl font-black text-white tracking-widest uppercase mb-4">SİSTEM KİLİTLİ</h1>
-        <p class="text-slate-400 text-lg md:text-xl max-w-md px-4">Yönetici tarafından sistem geçici olarak bakıma alınmış veya durdurulmuştur. Lütfen bekleyin.</p>
+    <!-- CUSTOM TOAST CONTAINER (MODERN BİLDİRİMLER) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- SİSTEM KİLİDİ VE HESAP KİLİDİ EKRANI -->
+    <div id="systemLockOverlay" class="hide fixed inset-0 z-[999] bg-slate-900/95 backdrop-blur-xl flex flex-col items-center justify-center text-center p-6">
+        <i class="fa-solid fa-lock text-7xl text-red-500 mb-6 animate-pulse drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]"></i>
+        <h1 id="lockTitle" class="text-4xl md:text-5xl font-black text-white tracking-widest uppercase mb-4">ERİŞİM ENGELLENDİ</h1>
+        <p id="lockDesc" class="text-slate-400 text-lg md:text-xl max-w-md">Yönetici tarafından sistem kilitlenmiş veya hesabınız askıya alınmıştır.</p>
+        <button onclick="logoutUser()" class="mt-8 bg-slate-800 text-white px-8 py-3 rounded-xl border border-slate-700 hover:bg-slate-700 transition-all font-bold">Güvenli Çıkış</button>
     </div>
 
-    <!-- 1. LOGIN SCREEN -->
+    <!-- BİLDİRİM İZNİ MODAL -->
+    <div id="notificationPromptOverlay" class="hide fixed inset-0 z-[100] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel p-8 rounded-3xl w-full max-w-sm text-center fade-in">
+            <div class="w-16 h-16 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-5 text-2xl text-brand-400 border border-brand-500/20 shadow-[0_0_15px_rgba(59,130,246,0.2)]">
+                <i class="fa-solid fa-bell animate-bounce"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2 text-white">Bildirimleri Açın</h3>
+            <p class="text-sm text-slate-400 mb-8 leading-relaxed">Önemli sistem duyurularını ve işlemlerinizin onay durumunu anında öğrenmek için bildirimlere izin verin.</p>
+            <div class="flex gap-3">
+                <button id="btnNotifLater" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-3.5 rounded-xl transition-all border border-slate-700">Daha Sonra</button>
+                <button id="btnNotifAllow" class="flex-1 bg-brand-600 hover:bg-brand-500 text-white font-semibold py-3.5 rounded-xl transition-all shadow-lg">İzin Ver</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GİRİŞ EKRANI -->
     <div id="loginScreen" class="flex-1 flex items-center justify-center p-4 z-50 fixed inset-0 bg-slate-900/80 backdrop-blur-sm">
-        <div class="glass-panel p-8 md:p-10 rounded-3xl w-full max-w-md fade-in text-center">
+        <div class="glass-panel p-8 md:p-10 rounded-3xl w-full max-w-md fade-in text-center relative overflow-hidden">
+            
+            <div id="loginLoader" class="hide absolute inset-0 bg-slate-900/90 backdrop-blur-md rounded-3xl flex flex-col items-center justify-center z-10">
+                <i class="fa-solid fa-spinner fa-spin text-4xl text-brand-400 mb-4"></i>
+                <p class="text-white font-semibold">Oturum Doğrulanıyor...</p>
+            </div>
+
             <div class="w-20 h-20 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-brand-500/20 shadow-[0_0_20px_rgba(59,130,246,0.2)]">
                 <i class="fa-solid fa-network-wired text-3xl text-brand-500"></i>
             </div>
             
             <h1 class="text-3xl font-bold mb-2">NPM Points</h1>
-            <p class="text-slate-400 mb-8 text-sm">Sisteme giriş yapmak için bilgilerinizi girin.</p>
+            <p class="text-slate-400 mb-8 text-sm">LAN Network Terminal v2.0</p>
             
             <div class="space-y-4">
                 <div class="relative">
@@ -83,17 +108,18 @@
                 </div>
                 <div class="relative">
                     <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="password" id="passwordInput" placeholder="Yönetici Şifresi (İsteğe Bağlı)" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-11 pr-4 py-3.5 focus:outline-none focus:border-brand-500 text-white transition-colors">
+                    <input type="password" id="passwordInput" placeholder="Yetki Şifresi (NPM5)" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-11 pr-4 py-3.5 focus:outline-none focus:border-brand-500 text-white transition-colors">
                 </div>
                 <button id="loginBtn" class="w-full bg-white text-slate-900 hover:bg-slate-100 font-bold py-3.5 rounded-xl transition-all shadow-xl mt-2 flex items-center justify-center gap-2">
                     Sisteme Gir <i class="fa-solid fa-arrow-right ml-1"></i>
                 </button>
-                <p id="loginError" class="text-red-400 text-sm hidden mt-2 bg-red-400/10 py-2 rounded-lg"></p>
+                <p id="loginError" class="text-red-400 text-sm hidden mt-2 bg-red-400/10 py-2 rounded-lg font-medium"></p>
+                <p id="configError" class="text-orange-400 text-[10px] hidden mt-4 leading-tight">Firebase ayarlarını yapmadınız. Github linkinde çalışması için kod içindeki API anahtarlarını girin!</p>
             </div>
         </div>
     </div>
 
-    <!-- 2. MAIN APP SCREEN -->
+    <!-- ANA UYGULAMA EKRANI -->
     <div id="appScreen" class="hide flex-1 flex flex-col md:flex-row h-screen w-full overflow-hidden relative z-10">
         
         <!-- SIDEBAR -->
@@ -103,18 +129,17 @@
                     <i class="fa-solid fa-bolt text-white"></i>
                 </div>
                 <div>
-                    <h2 class="font-bold text-lg text-white leading-tight">NPM Points</h2>
+                    <h2 class="font-bold text-lg text-white leading-tight">NPM Network</h2>
                     <span class="text-xs text-green-400 font-medium flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span> Çevrimiçi
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span> Bağlı
                     </span>
                 </div>
             </div>
 
-            <!-- Kullanıcı Profili Mini -->
             <div class="p-5 mx-4 mt-6 bg-slate-800/40 rounded-2xl border border-slate-700/50">
                 <div class="flex justify-between items-center mb-1">
                     <span id="navUsername" class="font-semibold text-slate-200 truncate">@user</span>
-                    <span id="navRoleBadge" class="text-[10px] bg-slate-700/50 text-slate-300 px-2 py-1 rounded-md font-semibold tracking-wide">ÜYE</span>
+                    <span id="navRoleBadge" class="text-[10px] bg-slate-700/50 text-slate-300 px-2 py-1 rounded-md font-semibold tracking-wide uppercase">ÜYE</span>
                 </div>
                 <div class="text-3xl font-bold text-white mt-2">
                     <span id="navPoints">0</span> <span class="text-sm font-normal text-slate-400">NPM</span>
@@ -123,7 +148,7 @@
 
             <nav class="p-4 mt-2 flex-1 flex md:flex-col gap-2 overflow-x-auto md:overflow-visible font-medium text-sm">
                 <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-brand-500/10 text-brand-400 transition-all whitespace-nowrap">
-                    <i class="fa-solid fa-house w-5 text-center"></i> Ana Sayfa
+                    <i class="fa-solid fa-house w-5 text-center"></i> Dashboard
                 </button>
                 <button onclick="switchTab('store')" id="tab-store" class="tab-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-slate-400 hover:bg-slate-800/50 hover:text-white transition-all whitespace-nowrap">
                     <i class="fa-solid fa-store w-5 text-center"></i> Market & Hizmetler
@@ -137,91 +162,67 @@
                     <i class="fa-solid fa-list-ul w-5 text-center"></i> Sistem Kayıtları
                 </button>
             </nav>
-            <div class="p-4 text-xs text-center text-slate-500">
-                AI Fiyatlandırma Aktif <i class="fa-solid fa-robot ml-1"></i>
+            
+            <div class="mt-auto p-4 border-t border-slate-800">
+                <button onclick="logoutUser()" class="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-bold py-3.5 rounded-xl transition-all border border-red-500/20">
+                    <i class="fa-solid fa-right-from-bracket"></i> Oturumu Kapat
+                </button>
             </div>
         </aside>
 
-        <!-- MAIN CONTENT AREA -->
+        <!-- İÇERİK ALANI -->
         <main class="flex-1 overflow-y-auto p-4 md:p-8">
             
-            <!-- DASHBOARD TAB -->
+            <!-- DASHBOARD -->
             <div id="content-dashboard" class="tab-content fade-in space-y-6">
-                <h2 class="text-2xl font-bold mb-6">Hoş Geldin, <span id="dashUsername" class="text-brand-400"></span></h2>
+                <h2 class="text-3xl font-bold mb-6">Merhaba, <span id="dashUsername" class="text-brand-400"></span></h2>
                 
-                <!-- Üst 2'li Grid (Hediye Kartı ve Kod Kullanımı) -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <!-- Hediye Kartı -->
                     <div class="glass-panel p-6 rounded-3xl border-t-4 border-t-pink-500 relative overflow-hidden">
                         <i class="fa-solid fa-gift absolute -right-4 -bottom-4 text-7xl text-pink-500/10"></i>
                         <h3 class="text-lg font-semibold mb-4 flex items-center gap-2 text-white">
-                            <i class="fa-solid fa-gift text-pink-500"></i> Arkadaşına Hediye Gönder
+                            <i class="fa-solid fa-gift text-pink-500"></i> Puan Gönder
                         </h3>
                         <div class="space-y-3 relative z-10">
-                            <select id="giftTarget" class="w-full bg-slate-800/50 border border-slate-700 focus:border-pink-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors appearance-none">
+                            <select id="giftTarget" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 outline-none text-white text-sm appearance-none">
                                 <option value="">Kullanıcı Seçin...</option>
                             </select>
-                            <input type="number" id="giftAmount" placeholder="Gönderilecek Miktar (NPM)" class="w-full bg-slate-800/50 border border-slate-700 focus:border-pink-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors">
-                            <button onclick="sendGift()" class="w-full bg-pink-600 hover:bg-pink-500 text-white font-semibold py-3 rounded-xl transition-all shadow-lg flex justify-center items-center gap-2">
+                            <input type="number" id="giftAmount" placeholder="Miktar (NPM)" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 outline-none text-white text-sm">
+                            <button onclick="sendGift()" class="w-full bg-pink-600 hover:bg-pink-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2">
                                 Hediye Et <i class="fa-solid fa-paper-plane"></i>
                             </button>
-                            <p id="giftMsg" class="text-xs text-center h-4 font-medium"></p>
                         </div>
                     </div>
 
+                    <!-- Promosyon -->
                     <div class="glass-panel p-6 rounded-3xl border-t-4 border-t-yellow-500 relative overflow-hidden">
                         <i class="fa-solid fa-ticket absolute -right-4 -bottom-4 text-7xl text-yellow-500/10"></i>
                         <h3 class="text-lg font-semibold mb-4 flex items-center gap-2 text-white">
                             <i class="fa-solid fa-ticket text-yellow-500"></i> Promosyon Kodu
                         </h3>
-                        <p class="text-xs text-slate-400 mb-4">Yöneticiden aldığınız kodu buraya girerek NPM puan kazanabilirsiniz.</p>
+                        <p class="text-xs text-slate-400 mb-4">Kod girerek NPM kazanabilirsiniz.</p>
                         <div class="space-y-3 relative z-10">
                             <div class="relative">
                                 <i class="fa-solid fa-barcode absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                                <input type="text" id="promoCodeInput" placeholder="KOD-XXXXX" class="w-full bg-slate-800/50 border border-slate-700 focus:border-yellow-500 rounded-xl pl-11 pr-4 py-3 outline-none text-white text-sm transition-colors uppercase font-mono tracking-widest">
+                                <input type="text" id="promoCodeInput" placeholder="KOD-XXXXX" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-11 pr-4 py-3 outline-none text-white text-sm uppercase font-mono tracking-widest">
                             </div>
-                            <button onclick="redeemPromoCode()" class="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-semibold py-3 rounded-xl transition-all shadow-lg">
-                                Kodu Kullan
-                            </button>
-                            <p id="promoMsg" class="text-xs text-center h-4 font-medium"></p>
+                            <button onclick="redeemPromoCode()" class="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg">Kodu Kullan</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Talepler ve Aktif İşlemler -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Benim Taleplerim (Onay bekleyenler ve Eşya pazarlığı) -->
                     <div class="glass-panel p-6 rounded-3xl border border-brand-500/30">
-                        <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
-                            <i class="fa-solid fa-clipboard-list text-brand-400"></i> İşlem ve Taleplerim
-                        </h3>
+                        <h3 class="text-lg font-semibold mb-4">Taleplerim</h3>
                         <div id="myRequestsContainer" class="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scroll">
-                            <div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">
-                                Aktif veya onay bekleyen talebiniz bulunmuyor.
-                            </div>
+                            <div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">Talep bulunmuyor.</div>
                         </div>
                     </div>
-
-                    <!-- Aktif Süreler (İnternet/PC) -->
                     <div class="glass-panel p-6 rounded-3xl">
-                        <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
-                            <i class="fa-solid fa-clock text-brand-400"></i> Aktif Kullanımlar
-                        </h3>
+                        <h3 class="text-lg font-semibold mb-4">Aktif Kullanımlar</h3>
                         <div id="activeTimersContainer" class="space-y-3">
-                            <div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">
-                                Şu an aktif bir süreli kullanımınız yok.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bildirimler Tam Genişlik -->
-                <div class="glass-panel p-6 rounded-3xl">
-                    <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
-                        <i class="fa-solid fa-bell text-brand-400"></i> Son Bildirimler
-                    </h3>
-                    <div id="notificationsContainer" class="space-y-3 max-h-[350px] overflow-y-auto pr-2 custom-scroll">
-                        <div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">
-                            Yeni bildirim yok.
+                            <div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">Aktif kullanım yok.</div>
                         </div>
                     </div>
                 </div>
@@ -237,58 +238,44 @@
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    
-                    <!-- 1. İnternet Süresi (Dinamik) -->
+                    <!-- İnternet -->
                     <div class="glass-panel p-6 rounded-3xl border border-slate-700 hover:border-brand-500/50 transition-colors flex flex-col relative">
                         <div class="flex items-center gap-4 mb-4">
-                            <div class="w-12 h-12 bg-brand-500/10 rounded-xl flex items-center justify-center text-2xl text-brand-400">
-                                <i class="fa-solid fa-wifi"></i>
-                            </div>
-                            <h3 class="text-lg font-bold">Özel İnternet Paketi</h3>
+                            <div class="w-12 h-12 bg-brand-500/10 rounded-xl flex items-center justify-center text-2xl text-brand-400"><i class="fa-solid fa-wifi"></i></div>
+                            <h3 class="text-lg font-bold">İnternet Paketi</h3>
                         </div>
-                        <p class="text-slate-400 text-xs mb-4 flex-1">İstediğiniz dakikayı girin. AI, enflasyon ve toplu alım indirimine göre fiyatı belirler. Admin onayına tabidir.</p>
                         <div class="space-y-3">
                             <input type="number" id="inputIntMins" placeholder="Dakika girin (Örn: 120)" class="w-full bg-slate-800/50 border border-slate-700 focus:border-brand-500 rounded-xl px-4 py-2.5 outline-none text-white text-sm" oninput="updateAIPrice('int')">
                             <div class="flex justify-between items-center px-1">
                                 <span class="text-xs text-slate-500 font-mono">AI TAHMİNİ:</span>
                                 <span id="priceInt" class="font-bold text-brand-400">0 NPM</span>
                             </div>
-                            <button onclick="requestPurchase('internet')" class="w-full bg-slate-800 hover:bg-brand-600 text-white font-semibold py-3 rounded-xl transition-all">
-                                Talep Et
-                            </button>
+                            <button onclick="requestPurchase('internet')" class="w-full bg-slate-800 hover:bg-brand-600 text-white font-semibold py-3 rounded-xl transition-all">Talep Et</button>
                         </div>
                     </div>
 
-                    <!-- 2. PC Oyun (İnternet Kafe) -->
+                    <!-- PC Oyun -->
                     <div class="glass-panel p-6 rounded-3xl border border-slate-700 hover:border-purple-500/50 transition-colors flex flex-col relative">
                         <div class="flex items-center gap-4 mb-4">
-                            <div class="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center text-2xl text-purple-400">
-                                <i class="fa-solid fa-gamepad"></i>
-                            </div>
+                            <div class="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center text-2xl text-purple-400"><i class="fa-solid fa-gamepad"></i></div>
                             <h3 class="text-lg font-bold">PC Oyun Hizmeti</h3>
                         </div>
-                        <p class="text-slate-400 text-xs mb-4 flex-1">Yüksek performanslı bilgisayarlarda oyun oynama süresi. Saat bazlı AI fiyatlandırması yapılır.</p>
                         <div class="space-y-3">
                             <input type="number" id="inputPCHours" placeholder="Saat girin (Örn: 3)" class="w-full bg-slate-800/50 border border-slate-700 focus:border-purple-500 rounded-xl px-4 py-2.5 outline-none text-white text-sm" oninput="updateAIPrice('pc')">
                             <div class="flex justify-between items-center px-1">
                                 <span class="text-xs text-slate-500 font-mono">AI TAHMİNİ:</span>
                                 <span id="pricePC" class="font-bold text-purple-400">0 NPM</span>
                             </div>
-                            <button onclick="requestPurchase('pc')" class="w-full bg-slate-800 hover:bg-purple-600 text-white font-semibold py-3 rounded-xl transition-all">
-                                Talep Et
-                            </button>
+                            <button onclick="requestPurchase('pc')" class="w-full bg-slate-800 hover:bg-purple-600 text-white font-semibold py-3 rounded-xl transition-all">Talep Et</button>
                         </div>
                     </div>
 
-                    <!-- 3. Kitap Kiralama -->
+                    <!-- Kitap -->
                     <div class="glass-panel p-6 rounded-3xl border border-slate-700 hover:border-green-500/50 transition-colors flex flex-col relative">
                         <div class="flex items-center gap-4 mb-4">
-                            <div class="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center text-2xl text-green-400">
-                                <i class="fa-solid fa-book-open"></i>
-                            </div>
+                            <div class="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center text-2xl text-green-400"><i class="fa-solid fa-book-open"></i></div>
                             <h3 class="text-lg font-bold">Kitap Kiralama</h3>
                         </div>
-                        <p class="text-slate-400 text-xs mb-4 flex-1">İstediğiniz kitabı belirtin ve kaç gün kiralayacağınızı yazın.</p>
                         <div class="space-y-2">
                             <input type="text" id="inputBookName" placeholder="Kitap Adı" class="w-full bg-slate-800/50 border border-slate-700 focus:border-green-500 rounded-xl px-4 py-2 outline-none text-white text-sm">
                             <input type="number" id="inputBookDays" placeholder="Gün Sayısı" class="w-full bg-slate-800/50 border border-slate-700 focus:border-green-500 rounded-xl px-4 py-2 outline-none text-white text-sm" oninput="updateAIPrice('book')">
@@ -296,105 +283,89 @@
                                 <span class="text-xs text-slate-500 font-mono">AI TAHMİNİ:</span>
                                 <span id="priceBook" class="font-bold text-green-400">0 NPM</span>
                             </div>
-                            <button onclick="requestPurchase('book')" class="w-full bg-slate-800 hover:bg-green-600 text-white font-semibold py-3 rounded-xl transition-all">
-                                Talep Et
-                            </button>
+                            <button onclick="requestPurchase('book')" class="w-full bg-slate-800 hover:bg-green-600 text-white font-semibold py-3 rounded-xl transition-all">Talep Et</button>
                         </div>
                     </div>
 
-                    <!-- 4. Eşya Kiralama (Özel Pazarlık) -->
+                    <!-- Eşya -->
                     <div class="glass-panel p-6 rounded-3xl border border-slate-700 hover:border-orange-500/50 transition-colors flex flex-col relative xl:col-span-2">
                         <div class="flex items-center gap-4 mb-4">
-                            <div class="w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center text-2xl text-orange-400">
-                                <i class="fa-solid fa-box-open"></i>
-                            </div>
+                            <div class="w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center text-2xl text-orange-400"><i class="fa-solid fa-box-open"></i></div>
                             <div>
                                 <h3 class="text-lg font-bold">Özel Eşya Kiralama</h3>
-                                <p class="text-[10px] text-orange-400 uppercase tracking-widest">Admin Pazarlıklı Seçenek</p>
                             </div>
                         </div>
-                        <p class="text-slate-400 text-xs mb-4 flex-1">Kendi eşya talebinizi ve notunuzu yazın. Admin bu talebe özel bir fiyat belirleyip size sunacaktır. Onaylarsanız kiralama başlar.</p>
-                        <div class="flex flex-col md:flex-row gap-3">
+                        <div class="flex flex-col md:flex-row gap-3 mt-4">
                             <input type="text" id="inputItemName" placeholder="Eşya Adı" class="flex-1 bg-slate-800/50 border border-slate-700 focus:border-orange-500 rounded-xl px-4 py-3 outline-none text-white text-sm">
-                            <input type="text" id="inputItemNote" placeholder="Admine Notunuz (Opsiyonel)" class="flex-1 bg-slate-800/50 border border-slate-700 focus:border-orange-500 rounded-xl px-4 py-3 outline-none text-white text-sm">
-                            <button onclick="requestPurchase('item')" class="md:w-32 bg-slate-800 hover:bg-orange-600 text-white font-semibold py-3 rounded-xl transition-all whitespace-nowrap">
-                                Fiyat İste
-                            </button>
+                            <input type="text" id="inputItemNote" placeholder="Admine Notunuz" class="flex-1 bg-slate-800/50 border border-slate-700 focus:border-orange-500 rounded-xl px-4 py-3 outline-none text-white text-sm">
+                            <button onclick="requestPurchase('item')" class="md:w-32 bg-slate-800 hover:bg-orange-600 text-white font-semibold py-3 rounded-xl transition-all whitespace-nowrap">Fiyat İste</button>
                         </div>
                     </div>
 
-                    <!-- 5. Gecelik Kalma & 6. Test 1 Dk -->
+                    <!-- Gecelik & Test -->
                     <div class="flex flex-col gap-6">
-                        <!-- Gecelik -->
                         <div class="glass-panel p-4 rounded-3xl border border-slate-700 hover:border-rose-500/50 transition-colors flex items-center justify-between">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 bg-rose-500/10 rounded-lg flex items-center justify-center text-xl text-rose-400"><i class="fa-solid fa-bed"></i></div>
-                                <div>
-                                    <h3 class="font-bold text-sm">Gecelik Kalma</h3>
-                                    <span class="text-xs text-rose-400 font-bold">500 NPM</span>
-                                </div>
+                                <div><h3 class="font-bold text-sm">Gecelik Kalma</h3><span class="text-xs text-rose-400 font-bold">500 NPM</span></div>
                             </div>
                             <button onclick="requestPurchase('night')" class="bg-slate-800 hover:bg-rose-600 text-white text-xs font-bold py-2 px-4 rounded-lg transition-all">Talep</button>
                         </div>
-                        <!-- Test 1 Dk -->
                         <div class="glass-panel p-4 rounded-3xl border border-slate-700 hover:border-slate-500/50 transition-colors flex items-center justify-between">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 bg-slate-500/10 rounded-lg flex items-center justify-center text-xl text-slate-400"><i class="fa-solid fa-vial"></i></div>
-                                <div>
-                                    <h3 class="font-bold text-sm">1 Dk Test (İnt)</h3>
-                                    <span class="text-xs text-slate-400 font-bold">10 NPM</span>
-                                </div>
+                                <div><h3 class="font-bold text-sm">1 Dk Test (İnt)</h3><span class="text-xs text-slate-400 font-bold">10 NPM</span></div>
                             </div>
                             <button onclick="requestPurchase('test')" class="bg-slate-800 hover:bg-slate-600 text-white text-xs font-bold py-2 px-4 rounded-lg transition-all">Talep</button>
                         </div>
                     </div>
-
                 </div>
             </div>
 
             <!-- ADMIN TAB -->
             <div id="content-admin" class="tab-content hide fade-in space-y-6">
-                <!-- Sistem Kilidi Toggle -->
+                <!-- Kill Switch -->
                 <div class="bg-red-500/10 border border-red-500/30 rounded-3xl p-5 flex items-center justify-between">
                     <div class="flex items-center gap-4">
                         <div class="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center text-red-400 text-2xl"><i class="fa-solid fa-power-off"></i></div>
                         <div>
                             <h2 class="text-lg font-bold text-white">Sistem Durumu (Kill Switch)</h2>
-                            <p class="text-xs text-red-300/70">Kapatıldığında tüm kullanıcılar için uygulama kilitlenir.</p>
                         </div>
                     </div>
-                    <button id="btnToggleSystem" onclick="toggleSystemLock()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-6 rounded-xl transition-all border border-green-500">
-                        Sistem Açık
-                    </button>
+                    <button id="btnToggleSystem" onclick="toggleSystemLock()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-6 rounded-xl transition-all border border-green-500">Açık</button>
                 </div>
 
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                    
-                    <!-- Bekleyen Talepler -->
-                    <div class="glass-panel p-6 rounded-3xl border-t-2 border-t-brand-500 xl:col-span-2">
+                    <!-- Kullanıcı Yönetimi -->
+                    <div class="glass-panel p-6 rounded-3xl border-t-2 border-t-purple-500 xl:col-span-2">
                         <h3 class="text-lg font-semibold mb-5 flex items-center gap-2 text-white">
-                            <i class="fa-solid fa-inbox text-brand-400"></i> Bekleyen Alım & Kiralama Talepleri
+                            <i class="fa-solid fa-users-gear text-purple-400"></i> Ağdaki Cihazlar & Yönetim
                         </h3>
-                        <div class="overflow-y-auto max-h-[350px] pr-2 space-y-3 custom-scroll" id="adminRequestsList">
-                            <div class="text-center text-slate-500 text-sm py-4">Bekleyen talep yok.</div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scroll" id="adminUsersGrid">
+                            <!-- Populated JS -->
                         </div>
                     </div>
 
-                    <!-- Bakiye Yönetimi -->
+                    <!-- Bekleyen Talepler -->
+                    <div class="glass-panel p-6 rounded-3xl border-t-2 border-t-brand-500 xl:col-span-2">
+                        <h3 class="text-lg font-semibold mb-5 flex items-center gap-2 text-white">
+                            <i class="fa-solid fa-inbox text-brand-400"></i> Bekleyen Talepler
+                        </h3>
+                        <div class="overflow-y-auto max-h-[300px] pr-2 space-y-3 custom-scroll" id="adminRequestsList"></div>
+                    </div>
+
+                    <!-- Bakiye -->
                     <div class="glass-panel p-6 rounded-3xl">
                         <h3 class="text-lg font-semibold mb-5 flex items-center gap-2 text-white">
                             <i class="fa-solid fa-scale-balanced text-blue-400"></i> Bakiye Yönetimi
                         </h3>
                         <div class="space-y-4">
-                            <select id="adminBalanceTarget" class="w-full bg-slate-800/50 border border-slate-700 focus:border-blue-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors appearance-none">
-                                <option value="">Kullanıcı Seçin...</option>
-                            </select>
+                            <select id="adminBalanceTarget" class="w-full bg-slate-800/50 border border-slate-700 focus:border-blue-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors appearance-none"></select>
                             <input type="number" id="adminBalanceAmount" placeholder="Miktar (NPM)" class="w-full bg-slate-800/50 border border-slate-700 focus:border-blue-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors">
                             <div class="flex gap-2">
                                 <button onclick="adminManageBalance('add')" class="flex-1 bg-green-600/20 hover:bg-green-600 text-green-400 hover:text-white border border-green-600 font-semibold py-2.5 rounded-xl transition-all">Ekle</button>
                                 <button onclick="adminManageBalance('deduct')" class="flex-1 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-600 font-semibold py-2.5 rounded-xl transition-all">Sil</button>
                             </div>
-                            <p id="adminBalanceMsg" class="text-xs text-center h-4 font-medium"></p>
                         </div>
                     </div>
 
@@ -404,12 +375,9 @@
                             <i class="fa-solid fa-wand-magic-sparkles text-yellow-400"></i> Kod Üretici
                         </h3>
                         <div class="space-y-4">
-                            <input type="text" id="newCodeName" placeholder="Özel Kod (Örn: ALTAN100) Veya Boş Bırak" class="w-full bg-slate-800/50 border border-slate-700 focus:border-yellow-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors uppercase font-mono">
-                            <input type="number" id="newCodeAmount" placeholder="Verilecek Puan Miktarı" class="w-full bg-slate-800/50 border border-slate-700 focus:border-yellow-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors">
-                            <button onclick="adminCreateCode()" class="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-semibold py-3 rounded-xl transition-all flex justify-center items-center gap-2">
-                                <i class="fa-solid fa-ticket"></i> Kod Oluştur
-                            </button>
-                            <p id="adminCodeMsg" class="text-xs text-center h-4 font-medium"></p>
+                            <input type="text" id="newCodeName" placeholder="Özel Kod Veya Boş Bırak" class="w-full bg-slate-800/50 border border-slate-700 focus:border-yellow-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors uppercase font-mono">
+                            <input type="number" id="newCodeAmount" placeholder="Miktar" class="w-full bg-slate-800/50 border border-slate-700 focus:border-yellow-500 rounded-xl px-4 py-3 outline-none text-white text-sm transition-colors">
+                            <button onclick="adminCreateCode()" class="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-semibold py-3 rounded-xl transition-all">Oluştur</button>
                         </div>
                     </div>
                 </div>
@@ -422,11 +390,7 @@
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm text-slate-300">
                             <thead class="bg-slate-800/60 text-slate-400 uppercase text-xs font-semibold">
-                                <tr>
-                                    <th class="px-6 py-4 rounded-tl-2xl">Zaman</th>
-                                    <th class="px-6 py-4">İşlem</th>
-                                    <th class="px-6 py-4 rounded-tr-2xl">Detaylar</th>
-                                </tr>
+                                <tr><th class="px-6 py-4">Zaman</th><th class="px-6 py-4">İşlem</th><th class="px-6 py-4">Detaylar</th></tr>
                             </thead>
                             <tbody id="logsTableBody" class="divide-y divide-slate-700/50"></tbody>
                         </table>
@@ -439,17 +403,40 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, getDocs, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'npm-points-default';
+        // =======================================================================================
+        // 🔥 GITHUB PAGES İÇİN DİKKAT: BURAYA KENDİ FİREBASE BİLGİLERİNİ GİRMELİSİN!
+        // =======================================================================================
+        let firebaseConfig = {};
         
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+        if (typeof __firebase_config !== 'undefined' && Object.keys(JSON.parse(__firebase_config)).length > 0) {
+            firebaseConfig = JSON.parse(__firebase_config); 
+        } else {
+            // BURAYI DOLDUR (GITHUB İÇİN):
+            firebaseConfig = {
+                apiKey: "AIzaSyDloSrun6oPPj0YVQwGlubYW2YgkDSs_co",
+                authDomain: "npm-points-network.firebaseapp.com",
+                projectId: "npm-points-network",
+                storageBucket: "npm-points-network.firebasestorage.app",
+                messagingSenderId: "1041859716374",
+                appId: "1:1041859716374:web:17e67a5b8d6255260d1c37"
+            };
+        }
 
-        // State Variables
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'npm-points-github';
+        
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch(e) {
+            document.getElementById('configError').classList.remove('hidden');
+        }
+
+        // State
         let currentUserUid = null;
         let currentUsername = null;
         let currentUserRole = 'user';
@@ -458,44 +445,46 @@
         let allCodes = [];
         let allRequests = [];
         let systemIsLocked = false;
-        let notifiedIds = new Set(); // Prevent duplicate push notifications
+        let notifiedIds = new Set(); 
 
         const getColRef = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
         const getDocRef = (colName, id) => doc(db, 'artifacts', appId, 'public', 'data', colName, id);
 
-        // --- BROWSER NOTIFICATIONS ---
+        // --- TOAST NOTIFICATIONS ---
+        window.showToast = (msg, type = 'info') => {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colorClass = type === 'error' ? 'bg-red-500' : (type === 'success' ? 'bg-green-500' : 'bg-brand-500');
+            toast.className = `${colorClass} text-white px-5 py-3 rounded-xl shadow-2xl fade-in text-sm font-semibold pointer-events-auto flex items-center gap-3`;
+            toast.innerHTML = `<i class="fa-solid ${type==='error'?'fa-circle-xmark':(type==='success'?'fa-circle-check':'fa-circle-info')}"></i> ${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.replace('fade-in', 'fade-out'); setTimeout(()=>toast.remove(), 300); }, 3000);
+        };
+
+        // --- BROWSER PUSH NOTIFICATIONS ---
         async function requestNotificationPermission() {
-            if ("Notification" in window) {
-                if (Notification.permission !== "granted" && Notification.permission !== "denied") {
-                    await Notification.requestPermission();
-                }
-            }
+            try { if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") await Notification.requestPermission(); } catch(e) {}
         }
-
         function triggerBrowserNotification(title, body) {
-            if ("Notification" in window && Notification.permission === "granted") {
-                new Notification(title, { body, icon: "https://cdn-icons-png.flaticon.com/512/2850/2850389.png" });
-            }
+            try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, icon: "https://cdn-icons-png.flaticon.com/512/2850/2850389.png" }); } catch(e) {}
         }
+        document.getElementById('btnNotifLater').addEventListener('click', () => document.getElementById('notificationPromptOverlay').classList.add('hide'));
+        document.getElementById('btnNotifAllow').addEventListener('click', async () => { document.getElementById('notificationPromptOverlay').classList.add('hide'); await requestNotificationPermission(); });
 
-        // --- AI PRICING ALGORITHMS (SIMULATION) ---
+        // --- AI PRICING ALGORITHMS ---
         window.updateAIPrice = (type) => {
             let price = 0;
             if (type === 'int') {
                 const mins = parseInt(document.getElementById('inputIntMins').value) || 0;
-                let base = mins * 1.5;
-                if(mins >= 60) base *= 0.8; // Bulk discount
-                price = Math.ceil(base * 1.015); // 1.5% inflation
+                let base = mins * 1.5; if(mins >= 60) base *= 0.8; price = Math.ceil(base * 1.015); 
                 document.getElementById('priceInt').textContent = price + " NPM";
             } else if (type === 'pc') {
                 const hours = parseInt(document.getElementById('inputPCHours').value) || 0;
-                let base = hours * 25;
-                price = Math.ceil(base * 1.012); // 1.2% inflation
+                let base = hours * 25; price = Math.ceil(base * 1.012); 
                 document.getElementById('pricePC').textContent = price + " NPM";
             } else if (type === 'book') {
                 const days = parseInt(document.getElementById('inputBookDays').value) || 0;
-                let base = 10 + (days * 3);
-                price = Math.ceil(base * 1.02); // 2% inflation
+                let base = 10 + (days * 3); price = Math.ceil(base * 1.02); 
                 document.getElementById('priceBook').textContent = price + " NPM";
             }
             return price;
@@ -506,28 +495,38 @@
             try {
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
+                } else { await signInAnonymously(auth); }
             } catch (error) { console.error("Auth error:", error); }
         };
 
-        onAuthStateChanged(auth, (user) => { if (user) currentUserUid = user.uid; });
+        onAuthStateChanged(auth, async (user) => { 
+            if (user) { 
+                currentUserUid = user.uid; 
+                try {
+                    const docSnap = await getDoc(getDocRef('users', currentUserUid));
+                    if(docSnap.exists()) {
+                        const data = docSnap.data();
+                        if(data.isLocked) { showToast("Hesabınız kilitlenmiştir.", "error"); await signOut(auth); return; }
+                        currentUsername = data.username; currentUserRole = data.role; setupAppUI();
+                    }
+                } catch(e){}
+            } else {
+                document.getElementById('appScreen').classList.add('hide');
+                document.getElementById('loginScreen').classList.remove('hide');
+            }
+        });
 
         document.getElementById('loginBtn').addEventListener('click', async () => {
             if(!currentUserUid) return;
-            await requestNotificationPermission(); // Request on user gesture
-
             const username = document.getElementById('usernameInput').value.trim();
             const password = document.getElementById('passwordInput').value.trim();
-            if(username.length < 3) return;
+            if(username.length < 3) return showToast("Kullanıcı adı en az 3 harf olmalı", "error");
 
-            document.getElementById('loginBtn').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Giriliyor...';
+            document.getElementById('loginLoader').classList.remove('hide');
 
             try {
                 const usersSnap = await getDocs(getColRef('users'));
-                let adminCount = 0;
-                let existingUser = null;
+                let adminCount = 0, existingUser = null;
 
                 usersSnap.forEach(doc => {
                     const data = doc.data();
@@ -538,65 +537,61 @@
                 let roleToAssign = 'user';
                 if (password === 'NPM5') {
                     if (adminCount >= 3 && (!existingUser || existingUser.role !== 'admin')) {
-                        alert("Maks. 3 yönetici kuralı aşıldı.");
-                        window.location.reload();
-                        return;
+                        document.getElementById('loginLoader').classList.add('hide');
+                        return showToast("Maks. 3 yönetici kuralı aşıldı.", "error");
                     }
                     roleToAssign = 'admin';
                 } else if (existingUser && existingUser.role === 'admin') {
-                     // Can't login as admin without password
                      if(existingUser.uid !== currentUserUid) {
-                         alert("Yönetici girişi için şifre şart.");
-                         window.location.reload(); return;
+                         document.getElementById('loginLoader').classList.add('hide');
+                         return showToast("Yönetici girişi için şifre şart.", "error");
                      }
                      roleToAssign = 'admin';
                 } else if (existingUser) {
+                     if(existingUser.isLocked) {
+                         document.getElementById('loginLoader').classList.add('hide');
+                         return showToast("Bu hesap yönetici tarafından kilitlenmiş.", "error");
+                     }
                      roleToAssign = existingUser.role;
                 }
 
                 await setDoc(getDocRef('users', currentUserUid), {
-                    uid: currentUserUid,
-                    username: username,
-                    role: roleToAssign,
+                    uid: currentUserUid, username: username, role: roleToAssign,
                     points: existingUser ? existingUser.points : (roleToAssign === 'admin' ? 9999 : 50),
-                    lastLogin: new Date().toISOString()
+                    isLocked: false, lastLogin: new Date().toISOString()
                 });
                 await logAction('Giriş', `${username} ağa bağlandı (${roleToAssign}).`);
 
-                currentUsername = username;
-                currentUserRole = roleToAssign;
-
+                currentUsername = username; currentUserRole = roleToAssign;
+                document.getElementById('loginLoader').classList.add('hide');
                 setupAppUI();
-            } catch(e) { console.error(e); }
+            } catch(e) { 
+                document.getElementById('loginLoader').classList.add('hide');
+                showToast("Bağlantı Hatası (Firebase config kontrol edin).", "error"); 
+            }
         });
 
+        window.logoutUser = async () => { await signOut(auth); window.location.reload(); };
+
         function setupAppUI() {
-            document.getElementById('loginScreen').classList.add('hide');
-            document.getElementById('appScreen').classList.remove('hide');
-            document.getElementById('navUsername').textContent = '@' + currentUsername;
-            document.getElementById('dashUsername').textContent = currentUsername;
+            document.getElementById('loginScreen').classList.add('hide'); document.getElementById('appScreen').classList.remove('hide');
+            document.getElementById('navUsername').textContent = '@' + currentUsername; document.getElementById('dashUsername').textContent = currentUsername;
             
             if(currentUserRole === 'admin') {
                 document.getElementById('navRoleBadge').textContent = 'YÖNETİCİ';
                 document.getElementById('navRoleBadge').className = 'text-[10px] bg-brand-500/20 text-brand-400 border border-brand-500/30 px-2 py-1 rounded-md font-semibold tracking-wide';
-                document.getElementById('tab-admin').classList.remove('hide');
-                document.getElementById('tab-logs').classList.remove('hide');
-            }
-
-            // Init system status doc if not exists
-            if(currentUserRole === 'admin') {
+                document.getElementById('tab-admin').classList.remove('hide'); document.getElementById('tab-logs').classList.remove('hide');
                 setDoc(getDocRef('system', 'status'), { isLocked: false }, {merge: true});
             }
 
-            startListeners();
-            setInterval(checkTimers, 5000);
+            startListeners(); setInterval(checkTimers, 5000);
+            setTimeout(() => { if ("Notification" in window && Notification.permission === "default") document.getElementById('notificationPromptOverlay').classList.remove('hide'); }, 1000);
         }
 
         // --- LISTENERS ---
         function startListeners() {
             if(!currentUserUid) return;
 
-            // System Lock
             onSnapshot(getDocRef('system', 'status'), (docSnap) => {
                 if(docSnap.exists()) {
                     systemIsLocked = docSnap.data().isLocked;
@@ -611,56 +606,41 @@
                 }
             });
 
-            // Users
             onSnapshot(getColRef('users'), (snapshot) => {
-                allUsers = [];
-                snapshot.forEach(doc => allUsers.push(doc.data()));
-                const me = allUsers.find(u => u.uid === currentUserUid);
-                if(me) document.getElementById('navPoints').textContent = me.points;
-                populateDropdowns();
+                allUsers = []; let meExists = false;
+                snapshot.forEach(doc => {
+                    const data = doc.data(); allUsers.push(data);
+                    if(data.uid === currentUserUid) {
+                        meExists = true;
+                        if(data.isLocked) { showToast("Hesabınız kilitlendi!", "error"); setTimeout(logoutUser, 1500); return; }
+                        document.getElementById('navPoints').textContent = data.points; currentUserRole = data.role;
+                    }
+                });
+                if(!meExists && currentUsername) { showToast("Hesabınız sistemden silindi.", "error"); setTimeout(logoutUser, 1500); return; }
+                populateDropdowns(); if(currentUserRole === 'admin') renderAdminUserGrid();
             });
 
-            // Requests
             onSnapshot(getColRef('requests'), (snapshot) => {
-                allRequests = [];
-                snapshot.forEach(doc => allRequests.push({ id: doc.id, ...doc.data() }));
-                renderAdminRequests();
-                renderMyRequests();
+                allRequests = []; snapshot.forEach(doc => allRequests.push({ id: doc.id, ...doc.data() }));
+                renderAdminRequests(); renderMyRequests();
             });
 
-            // Notifications
             let initialLoad = true;
             onSnapshot(getColRef('notifications'), (snapshot) => {
-                const notifs = [];
-                snapshot.forEach(doc => notifs.push({ id: doc.id, ...doc.data() }));
+                const notifs = []; snapshot.forEach(doc => notifs.push({ id: doc.id, ...doc.data() }));
                 notifs.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
-                
-                const container = document.getElementById('notificationsContainer');
-                container.innerHTML = '';
-                let hasNotif = false;
+                const container = document.getElementById('notificationsContainer'); container.innerHTML = ''; let hasNotif = false;
                 
                 notifs.forEach(n => {
                     if (n.target === currentUsername || (n.target === 'admin' && currentUserRole === 'admin') || n.target === 'all') {
                         hasNotif = true;
-                        
-                        // Push Notification Trigger
-                        if(!initialLoad && !notifiedIds.has(n.id) && n.target !== 'admin') { // Admin gets too many, restrict browser notif to user
-                            triggerBrowserNotification("NPM Points", n.message);
-                            notifiedIds.add(n.id);
-                        }
-
-                        let boxClass = 'bg-brand-500/10 border-brand-500/20 text-brand-100';
-                        let icon = '<i class="fa-solid fa-bell text-brand-400 mt-1"></i>';
+                        if(!initialLoad && !notifiedIds.has(n.id) && n.target !== 'admin') { triggerBrowserNotification("NPM Points", n.message); notifiedIds.add(n.id); }
+                        let boxClass = 'bg-brand-500/10 border-brand-500/20 text-brand-100', icon = '<i class="fa-solid fa-bell text-brand-400 mt-1"></i>';
                         if(n.type === 'alert') { boxClass = 'bg-red-500/10 border-red-500/20 text-red-200'; icon = '<i class="fa-solid fa-circle-exclamation text-red-400 mt-1"></i>'; }
                         if(n.type === 'gift') { boxClass = 'bg-pink-500/10 border-pink-500/20 text-pink-200'; icon = '<i class="fa-solid fa-gift text-pink-400 mt-1"></i>'; }
-
                         container.innerHTML += `
                             <div class="p-4 rounded-2xl border ${boxClass} flex items-start gap-3">
-                                ${icon}
-                                <div>
-                                    <p class="text-sm font-medium leading-relaxed">${n.message}</p>
-                                    <p class="text-[10px] opacity-70 mt-1">${new Date(n.timestamp).toLocaleTimeString()}</p>
-                                </div>
+                                ${icon}<div><p class="text-sm font-medium leading-relaxed">${n.message}</p><p class="text-[10px] opacity-70 mt-1">${new Date(n.timestamp).toLocaleTimeString()}</p></div>
                             </div>
                         `;
                     }
@@ -669,344 +649,173 @@
                 initialLoad = false;
             });
 
-            // Timers & Logs & Codes ...
-            onSnapshot(getColRef('timers'), (snapshot) => {
-                allTimers = [];
-                snapshot.forEach(doc => allTimers.push({ id: doc.id, ...doc.data() }));
-                renderActiveTimers();
-            });
-
+            onSnapshot(getColRef('timers'), (snapshot) => { allTimers = []; snapshot.forEach(doc => allTimers.push({ id: doc.id, ...doc.data() })); renderActiveTimers(); });
             if(currentUserRole === 'admin') {
                 onSnapshot(getColRef('logs'), (snapshot) => {
-                    const logs = [];
-                    snapshot.forEach(doc => logs.push({ id: doc.id, ...doc.data() }));
-                    logs.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
-                    const tbody = document.getElementById('logsTableBody');
-                    tbody.innerHTML = '';
+                    const logs = []; snapshot.forEach(doc => logs.push({ id: doc.id, ...doc.data() })); logs.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+                    const tbody = document.getElementById('logsTableBody'); tbody.innerHTML = '';
                     logs.slice(0, 50).forEach(log => {
-                        const timeStr = new Date(log.timestamp).toLocaleTimeString();
                         tbody.innerHTML += `
-                            <tr class="hover:bg-slate-800/40 border-b border-slate-700/50">
-                                <td class="px-6 py-3 whitespace-nowrap text-slate-400 text-xs">${timeStr}</td>
-                                <td class="px-6 py-3 font-medium text-brand-400 text-xs">${log.action}</td>
-                                <td class="px-6 py-3 text-slate-300 text-xs">${log.details}</td>
-                            </tr>
+                            <tr class="hover:bg-slate-800/40 border-b border-slate-700/50"><td class="px-6 py-3 whitespace-nowrap text-slate-400 text-xs">${new Date(log.timestamp).toLocaleTimeString()}</td><td class="px-6 py-3 font-medium text-brand-400 text-xs">${log.action}</td><td class="px-6 py-3 text-slate-300 text-xs">${log.details}</td></tr>
                         `;
                     });
                 });
             }
-            onSnapshot(getColRef('codes'), (snapshot) => {
-                allCodes = [];
-                snapshot.forEach(doc => allCodes.push({ id: doc.id, ...doc.data() }));
-            });
+            onSnapshot(getColRef('codes'), (snapshot) => { allCodes = []; snapshot.forEach(doc => allCodes.push({ id: doc.id, ...doc.data() })); });
         }
 
-        // --- PURCHASE & REQUEST FLOW ---
+        // --- PURCHASE & REQUEST ---
         window.requestPurchase = async (type) => {
-            if(systemIsLocked && currentUserRole !== 'admin') return alert("Sistem kilitli.");
-            
-            let details = {};
-            let price = 0;
-            const me = allUsers.find(u => u.uid === currentUserUid);
+            if(systemIsLocked && currentUserRole !== 'admin') return showToast("Sistem kilitli.", "error");
+            let details = {}, price = 0; const me = allUsers.find(u => u.uid === currentUserUid);
 
             if(type === 'internet') {
-                details.minutes = parseInt(document.getElementById('inputIntMins').value);
-                if(!details.minutes || details.minutes <= 0) return alert("Süre girin.");
-                price = window.updateAIPrice('int');
+                details.minutes = parseInt(document.getElementById('inputIntMins').value); if(!details.minutes || details.minutes <= 0) return showToast("Süre girin.", "error"); price = window.updateAIPrice('int');
             } else if(type === 'pc') {
-                details.hours = parseInt(document.getElementById('inputPCHours').value);
-                if(!details.hours || details.hours <= 0) return alert("Saat girin.");
-                price = window.updateAIPrice('pc');
+                details.hours = parseInt(document.getElementById('inputPCHours').value); if(!details.hours || details.hours <= 0) return showToast("Saat girin.", "error"); price = window.updateAIPrice('pc');
             } else if(type === 'book') {
-                details.name = document.getElementById('inputBookName').value.trim();
-                details.days = parseInt(document.getElementById('inputBookDays').value);
-                if(!details.name || !details.days || details.days <= 0) return alert("Kitap ve gün bilgisi girin.");
-                price = window.updateAIPrice('book');
-            } else if(type === 'night') {
-                price = 500;
-                details.desc = "Gecelik Kalma Hizmeti";
-            } else if(type === 'test') {
-                price = 10;
-                details.minutes = 1;
-            } else if(type === 'item') {
-                details.name = document.getElementById('inputItemName').value.trim();
-                details.note = document.getElementById('inputItemNote').value.trim();
-                if(!details.name) return alert("Eşya adı girin.");
-                price = null; // Admin decides
+                details.name = document.getElementById('inputBookName').value.trim(); details.days = parseInt(document.getElementById('inputBookDays').value); if(!details.name || !details.days || details.days <= 0) return showToast("Kitap/gün girin.", "error"); price = window.updateAIPrice('book');
+            } else if(type === 'night') { price = 500; details.desc = "Gecelik Kalma"; } 
+            else if(type === 'test') { price = 10; details.minutes = 1; } 
+            else if(type === 'item') {
+                details.name = document.getElementById('inputItemName').value.trim(); details.note = document.getElementById('inputItemNote').value.trim(); if(!details.name) return showToast("Eşya adı girin.", "error"); price = null;
             }
 
-            // Balance check & Escrow (Lock points)
             if(price !== null) {
-                if(me.points < price) return alert(`Yetersiz bakiye! Bu işlem için ${price} NPM gerekli.`);
-                // Deduct for escrow
+                if(me.points < price) return showToast(`Yetersiz bakiye! ${price} NPM gerekli.`, "error");
                 await updateDoc(getDocRef('users', currentUserUid), { points: me.points - price });
             }
 
-            // Create Request
             const reqRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'requests'));
-            await setDoc(reqRef, {
-                uid: currentUserUid,
-                username: currentUsername,
-                type: type,
-                details: details,
-                price: price, // Initial price or escrowed price
-                escrow: price !== null ? price : 0,
-                status: price !== null ? 'pending_admin' : 'pending_price',
-                timestamp: new Date().toISOString()
-            });
-
-            await logAction('Talep', `${currentUsername}, ${type} için onay talebi gönderdi.`);
-            await sendNotification('admin', 'info', `YENİ TALEP: ${currentUsername} kullanıcısından onay bekleyen bir işlem var.`);
-            
-            alert(type === 'item' ? "Talebiniz admine iletildi. Fiyat bekleyiniz." : "Puan emanete alındı. Admine onay isteği gönderildi.");
-            switchTab('dashboard');
+            await setDoc(reqRef, { uid: currentUserUid, username: currentUsername, type: type, details: details, price: price, escrow: price !== null ? price : 0, status: price !== null ? 'pending_admin' : 'pending_price', timestamp: new Date().toISOString() });
+            await logAction('Talep', `${currentUsername}, ${type} talebi gönderdi.`); await sendNotification('admin', 'info', `YENİ TALEP: ${currentUsername} kullanıcısından onay bekleyen bir işlem var.`);
+            showToast(type === 'item' ? "Talep iletildi. Fiyat bekleyiniz." : "Puan emanete alındı. Onay bekleniyor.", "success"); switchTab('dashboard');
         };
 
-        // ADMIN: Handle Requests
+        // --- ADMIN / USER RESPONSES ---
         window.adminHandleRequest = async (reqId, action, inputPrice = 0) => {
-            const req = allRequests.find(r => r.id === reqId);
-            if(!req) return;
-
+            const req = allRequests.find(r => r.id === reqId); if(!req) return;
             if(action === 'approve') {
                 await updateDoc(getDocRef('requests', reqId), { status: 'approved' });
-                
-                // Start Timers if applicable
                 if(['internet', 'test', 'pc'].includes(req.type)) {
                     let mins = req.type === 'pc' ? req.details.hours * 60 : req.details.minutes;
-                    const startTime = new Date();
-                    const endTime = new Date(startTime.getTime() + mins * 60000);
-                    const timerRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'timers'));
-                    await setDoc(timerRef, {
-                        username: req.username, uid: req.uid, startTime: startTime.toISOString(), endTime: endTime.toISOString(),
-                        durationMinutes: mins, type: req.type, status: 'active'
-                    });
+                    const startTime = new Date(); const endTime = new Date(startTime.getTime() + mins * 60000);
+                    await setDoc(doc(collection(db, 'artifacts', appId, 'public', 'data', 'timers')), { username: req.username, uid: req.uid, startTime: startTime.toISOString(), endTime: endTime.toISOString(), durationMinutes: mins, type: req.type, status: 'active' });
                 }
-                
-                await logAction('Onay', `Admin, ${req.username} kullanıcısının ${req.type} talebini onayladı.`);
-                await sendNotification(req.username, 'info', `✅ Talebiniz Onaylandı! Puan kesildi ve işleminiz başladı.`);
-            
+                await logAction('Onay', `Admin, ${req.username} kullanıcısının talebini onayladı.`); await sendNotification(req.username, 'success', `✅ Talebiniz Onaylandı! İşleminiz başladı.`);
             } else if (action === 'reject') {
                 await updateDoc(getDocRef('requests', reqId), { status: 'rejected' });
-                // Refund Escrow
-                if(req.escrow > 0) {
-                    const userObj = allUsers.find(u => u.uid === req.uid);
-                    if(userObj) await updateDoc(getDocRef('users', req.uid), { points: userObj.points + req.escrow });
-                }
-                await logAction('Red', `Admin, ${req.username} kullanıcısının talebini reddetti.`);
-                await sendNotification(req.username, 'alert', `❌ Talebiniz Reddedildi! Emanetteki ${req.escrow} NPM hesabınıza iade edildi.`);
-            
+                if(req.escrow > 0) { const userObj = allUsers.find(u => u.uid === req.uid); if(userObj) await updateDoc(getDocRef('users', req.uid), { points: userObj.points + req.escrow }); }
+                await logAction('Red', `Admin, ${req.username} kullanıcısının talebini reddetti.`); await sendNotification(req.username, 'alert', `❌ Talebiniz Reddedildi! Emanetteki ${req.escrow} NPM iade edildi.`);
             } else if (action === 'set_price') {
-                if(!inputPrice || inputPrice <= 0) return alert("Geçerli bir fiyat girin.");
-                await updateDoc(getDocRef('requests', reqId), { 
-                    price: parseInt(inputPrice), 
-                    status: 'pending_user_accept' 
-                });
-                await sendNotification(req.username, 'info', `📣 Eşya kiralama talebiniz için admin ${inputPrice} NPM fiyat biçti. Panelden onaylayın.`);
+                if(!inputPrice || inputPrice <= 0) return showToast("Geçerli fiyat girin.", "error");
+                await updateDoc(getDocRef('requests', reqId), { price: parseInt(inputPrice), status: 'pending_user_accept' }); await sendNotification(req.username, 'info', `📣 Eşya kiralama için admin ${inputPrice} NPM fiyat biçti. Onaylayın.`);
             }
         };
 
-        // USER: Accept/Reject Admin Priced Item
+        window.adminToggleLock = async (uid, currentLock) => {
+            if(currentUserRole !== 'admin') return; if(uid === currentUserUid) return showToast("Kendinizi kilitleyemezsiniz.", "error");
+            await updateDoc(getDocRef('users', uid), { isLocked: !currentLock }); await logAction('Hesap Kilit/Aç', `Admin hesap kilit durumunu değiştirdi.`); showToast(`Hesap ${!currentLock ? 'kilitlendi' : 'açıldı'}.`, "success");
+        };
+
+        window.adminDeleteUser = async (uid) => {
+            if(currentUserRole !== 'admin') return; if(uid === currentUserUid) return showToast("Kendinizi silemezsiniz.", "error");
+            await deleteDoc(getDocRef('users', uid)); await logAction('Hesap Silme', `Admin bir hesabı kalıcı olarak sildi.`); showToast("Hesap başarıyla silindi.", "success");
+        };
+
         window.userHandlePricedItem = async (reqId, action) => {
-            const req = allRequests.find(r => r.id === reqId);
-            const me = allUsers.find(u => u.uid === currentUserUid);
-            if(!req || !me) return;
-
+            const req = allRequests.find(r => r.id === reqId), me = allUsers.find(u => u.uid === currentUserUid); if(!req || !me) return;
             if(action === 'accept') {
-                if(me.points < req.price) return alert("Yetersiz Bakiye!");
-                await updateDoc(getDocRef('users', currentUserUid), { points: me.points - req.price });
-                await updateDoc(getDocRef('requests', reqId), { status: 'approved', escrow: req.price });
-                await logAction('Onay (Kullanıcı)', `${currentUsername}, adminden gelen ${req.price} NPM eşya fiyatını kabul etti.`);
-                await sendNotification('admin', 'info', `${currentUsername}, eşya kiralama fiyatını kabul etti. İşlem tamam.`);
-            } else {
-                await updateDoc(getDocRef('requests', reqId), { status: 'rejected' });
-            }
+                if(me.points < req.price) return showToast("Yetersiz Bakiye!", "error");
+                await updateDoc(getDocRef('users', currentUserUid), { points: me.points - req.price }); await updateDoc(getDocRef('requests', reqId), { status: 'approved', escrow: req.price });
+                await logAction('Onay (Kullanıcı)', `${currentUsername}, ${req.price} NPM fiyatını kabul etti.`); await sendNotification('admin', 'info', `${currentUsername}, fiyatı kabul etti. İşlem tamam.`); showToast("Fiyat onaylandı, puan kesildi.", "success");
+            } else { await updateDoc(getDocRef('requests', reqId), { status: 'rejected' }); }
         };
 
-        // UI RENDERERS
+        // --- RENDERERS ---
+        function renderAdminUserGrid() {
+            const container = document.getElementById('adminUsersGrid'); if(!container) return; container.innerHTML = '';
+            allUsers.forEach(u => {
+                const isAd = u.role === 'admin', lockIcon = u.isLocked ? 'fa-lock text-red-400' : 'fa-lock-open text-green-400', lockText = u.isLocked ? 'Aç' : 'Kilitle';
+                container.innerHTML += `
+                    <div class="p-4 bg-slate-800/40 rounded-2xl border ${u.isLocked ? 'border-red-500/50' : 'border-slate-700/50'} flex flex-col items-center text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-900/50 flex items-center justify-center border border-slate-700 mb-3 relative">
+                            <i class="fa-solid ${isAd ? 'fa-shield-halved text-brand-400' : 'fa-user text-slate-400'} text-lg"></i>
+                            ${u.isLocked ? '<span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-ping"></span>' : ''}
+                        </div>
+                        <span class="font-semibold text-white truncate w-full">${u.username}</span><span class="text-xs text-slate-400 mb-2">${isAd ? 'Yönetici' : 'Üye'}</span>
+                        <span class="bg-slate-900 w-full py-1.5 rounded-lg text-sm font-bold text-brand-400 mb-2">${u.points} NPM</span>
+                        ${!isAd ? `<div class="flex gap-2 w-full mt-auto"><button onclick="adminToggleLock('${u.uid}', ${u.isLocked})" class="flex-1 bg-slate-700/50 hover:bg-slate-700 text-white text-xs py-2 rounded-lg transition-colors border ${u.isLocked ? 'border-red-500/30' : 'border-slate-600'}"><i class="fa-solid ${lockIcon}"></i> ${lockText}</button><button onclick="adminDeleteUser('${u.uid}')" class="flex-1 bg-red-600/10 hover:bg-red-600 hover:text-white text-red-400 border border-red-600/30 text-xs py-2 rounded-lg transition-colors"><i class="fa-solid fa-trash"></i> Sil</button></div>` : ''}
+                    </div>`;
+            });
+        }
         function renderMyRequests() {
-            const container = document.getElementById('myRequestsContainer');
-            const myReqs = allRequests.filter(r => r.uid === currentUserUid && ['pending_admin', 'pending_price', 'pending_user_accept'].includes(r.status));
-            
-            if(myReqs.length === 0) {
-                container.innerHTML = '<div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">Aktif veya onay bekleyen talebiniz bulunmuyor.</div>';
-                return;
-            }
-
+            const container = document.getElementById('myRequestsContainer'), myReqs = allRequests.filter(r => r.uid === currentUserUid && ['pending_admin', 'pending_price', 'pending_user_accept'].includes(r.status));
+            if(myReqs.length === 0) { container.innerHTML = '<div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">Talep bulunmuyor.</div>'; return; }
             container.innerHTML = '';
             myReqs.forEach(r => {
-                let statusHtml = '';
-                if(r.status === 'pending_admin') statusHtml = `<span class="text-yellow-400 text-xs font-bold"><i class="fa-solid fa-hourglass-half"></i> Admin Onayı Bekleniyor</span>`;
-                else if(r.status === 'pending_price') statusHtml = `<span class="text-orange-400 text-xs font-bold"><i class="fa-solid fa-tags"></i> Fiyat Bekleniyor</span>`;
-                else if(r.status === 'pending_user_accept') {
-                    statusHtml = `
-                        <div class="mt-2 flex gap-2">
-                            <span class="text-white text-sm font-bold mr-2">Fiyat: ${r.price} NPM</span>
-                            <button onclick="userHandlePricedItem('${r.id}', 'accept')" class="bg-green-600 hover:bg-green-500 text-white text-xs px-3 py-1.5 rounded">Kabul Et</button>
-                            <button onclick="userHandlePricedItem('${r.id}', 'reject')" class="bg-red-600 hover:bg-red-500 text-white text-xs px-3 py-1.5 rounded">İptal</button>
-                        </div>
-                    `;
-                }
-
-                container.innerHTML += `
-                    <div class="bg-slate-800/60 border border-slate-700 p-4 rounded-2xl">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <p class="font-bold text-white uppercase text-sm">${r.type} İŞLEMİ</p>
-                                <p class="text-xs text-slate-400 mt-1">Detay: ${JSON.stringify(r.details)}</p>
-                            </div>
-                            <span class="bg-slate-900 px-2 py-1 rounded text-xs text-slate-300">Emanet: ${r.escrow} NPM</span>
-                        </div>
-                        <div class="mt-3 border-t border-slate-700/50 pt-2">${statusHtml}</div>
-                    </div>
-                `;
+                let statusHtml = r.status === 'pending_admin' ? `<span class="text-yellow-400 text-xs font-bold">Admin Onayı Bekleniyor</span>` : (r.status === 'pending_price' ? `<span class="text-orange-400 text-xs font-bold">Fiyat Bekleniyor</span>` : `<div class="mt-2 flex gap-2"><span class="text-white text-sm font-bold mr-2">Fiyat: ${r.price} NPM</span><button onclick="userHandlePricedItem('${r.id}', 'accept')" class="bg-green-600 hover:bg-green-500 text-white text-xs px-3 py-1.5 rounded">Kabul Et</button><button onclick="userHandlePricedItem('${r.id}', 'reject')" class="bg-red-600 hover:bg-red-500 text-white text-xs px-3 py-1.5 rounded">İptal</button></div>`);
+                container.innerHTML += `<div class="bg-slate-800/60 border border-slate-700 p-4 rounded-2xl"><div class="flex justify-between items-start"><div><p class="font-bold text-white uppercase text-sm">${r.type} İŞLEMİ</p></div><span class="bg-slate-900 px-2 py-1 rounded text-xs text-slate-300">Emanet: ${r.escrow} NPM</span></div><div class="mt-3 border-t border-slate-700/50 pt-2">${statusHtml}</div></div>`;
             });
         }
-
         function renderAdminRequests() {
-            if(currentUserRole !== 'admin') return;
-            const container = document.getElementById('adminRequestsList');
-            const pendingReqs = allRequests.filter(r => ['pending_admin', 'pending_price'].includes(r.status));
-            
-            if(pendingReqs.length === 0) {
-                container.innerHTML = '<div class="text-center text-slate-500 text-sm py-4">Bekleyen talep yok.</div>';
-                return;
-            }
-
+            if(currentUserRole !== 'admin') return; const container = document.getElementById('adminRequestsList'), pendingReqs = allRequests.filter(r => ['pending_admin', 'pending_price'].includes(r.status));
+            if(pendingReqs.length === 0) { container.innerHTML = '<div class="text-center text-slate-500 text-sm py-4">Bekleyen talep yok.</div>'; return; }
             container.innerHTML = '';
             pendingReqs.forEach(r => {
-                let actionHtml = '';
-                if(r.status === 'pending_admin') {
-                    actionHtml = `
-                        <button onclick="adminHandleRequest('${r.id}', 'approve')" class="bg-green-600/20 text-green-400 hover:bg-green-600 hover:text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors"><i class="fa-solid fa-check"></i> Onayla</button>
-                        <button onclick="adminHandleRequest('${r.id}', 'reject')" class="bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors"><i class="fa-solid fa-xmark"></i> Red</button>
-                    `;
-                } else if(r.status === 'pending_price') {
-                    actionHtml = `
-                        <input type="number" id="price_${r.id}" placeholder="Fiyat Biç" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 w-24 text-white text-xs outline-none">
-                        <button onclick="adminHandleRequest('${r.id}', 'set_price', document.getElementById('price_${r.id}').value)" class="bg-orange-600 hover:bg-orange-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Fiyat İlet</button>
-                        <button onclick="adminHandleRequest('${r.id}', 'reject')" class="bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"><i class="fa-solid fa-xmark"></i></button>
-                    `;
-                }
-
-                container.innerHTML += `
-                    <div class="bg-slate-800/40 border border-slate-700/50 p-4 rounded-xl flex flex-col md:flex-row justify-between md:items-center gap-4">
-                        <div>
-                            <p class="font-bold text-white text-sm">@${r.username} <span class="text-brand-400 mx-2">|</span> <span class="uppercase">${r.type}</span></p>
-                            <p class="text-xs text-slate-400 mt-1">Detaylar: ${JSON.stringify(r.details)}</p>
-                            ${r.escrow > 0 ? `<p class="text-xs text-green-400 mt-1">Emanetteki Puan: ${r.escrow} NPM</p>` : ''}
-                        </div>
-                        <div class="flex items-center gap-2">${actionHtml}</div>
-                    </div>
-                `;
+                let actionHtml = r.status === 'pending_admin' ? `<button onclick="adminHandleRequest('${r.id}', 'approve')" class="bg-green-600/20 text-green-400 hover:bg-green-600 hover:text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors">Onayla</button><button onclick="adminHandleRequest('${r.id}', 'reject')" class="bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors">Red</button>` : `<input type="number" id="price_${r.id}" placeholder="Fiyat" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 w-20 text-white text-xs outline-none"><button onclick="adminHandleRequest('${r.id}', 'set_price', document.getElementById('price_${r.id}').value)" class="bg-orange-600 hover:bg-orange-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Fiyat İlet</button><button onclick="adminHandleRequest('${r.id}', 'reject')" class="bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"><i class="fa-solid fa-xmark"></i></button>`;
+                container.innerHTML += `<div class="bg-slate-800/40 border border-slate-700/50 p-4 rounded-xl flex flex-col md:flex-row justify-between md:items-center gap-4"><div><p class="font-bold text-white text-sm">@${r.username} <span class="uppercase text-brand-400 text-xs">| ${r.type}</span></p></div><div class="flex items-center gap-2">${actionHtml}</div></div>`;
             });
         }
-
-        // --- OTHER FUNCTIONS (Toggle, Timers, Helpers) ---
-        window.toggleSystemLock = async () => {
-            if(currentUserRole !== 'admin') return;
-            const newState = !systemIsLocked;
-            await setDoc(getDocRef('system', 'status'), { isLocked: newState });
-            await logAction('Sistem', `Admin sistemi ${newState ? 'KİLİTLEDİ' : 'AÇTI'}.`);
-        };
-
+        window.toggleSystemLock = async () => { if(currentUserRole !== 'admin') return; await setDoc(getDocRef('system', 'status'), { isLocked: !systemIsLocked }); await logAction('Sistem', `Admin sistemi ${!systemIsLocked ? 'KİLİTLEDİ' : 'AÇTI'}.`); };
         function checkTimers() {
-            if(!allTimers || allTimers.length === 0) return;
-            const now = new Date();
-            allTimers.forEach(async (timer) => {
-                if (timer.status === 'active' && now >= new Date(timer.endTime)) {
-                    try {
-                        await updateDoc(getDocRef('timers', timer.id), { status: 'completed' });
-                        await sendNotification('admin', 'alert', `Süre Doldu: ${timer.username} - ${timer.type}`);
-                        await sendNotification(timer.username, 'alert', `Uyarı! ${timer.type.toUpperCase()} kullanım süreniz sona erdi.`);
-                    } catch(e) {}
-                }
-            });
+            if(!allTimers || allTimers.length === 0) return; const now = new Date();
+            allTimers.forEach(async (timer) => { if (timer.status === 'active' && now >= new Date(timer.endTime)) { try { await updateDoc(getDocRef('timers', timer.id), { status: 'completed' }); await sendNotification('admin', 'alert', `Süre Doldu: ${timer.username} - ${timer.type}`); await sendNotification(timer.username, 'alert', `Uyarı! ${timer.type.toUpperCase()} kullanım süreniz sona erdi.`); } catch(e) {} } });
         }
-
         function renderActiveTimers() {
-            const container = document.getElementById('activeTimersContainer');
-            const myTimers = allTimers.filter(t => t.uid === currentUserUid && t.status === 'active');
-            if (myTimers.length === 0) {
-                container.innerHTML = '<div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">Şu an aktif bir süreli kullanımınız yok.</div>';
-                return;
-            }
+            const container = document.getElementById('activeTimersContainer'), myTimers = allTimers.filter(t => t.uid === currentUserUid && t.status === 'active');
+            if (myTimers.length === 0) { container.innerHTML = '<div class="bg-slate-800/30 border border-slate-700/50 p-4 rounded-2xl text-center text-slate-400 text-sm">Aktif kullanım yok.</div>'; return; }
             container.innerHTML = '';
-            myTimers.forEach(t => {
-                const end = new Date(t.endTime);
-                container.innerHTML += `
-                    <div class="bg-brand-900/20 border border-brand-500/30 p-4 rounded-2xl flex justify-between items-center">
-                        <div>
-                            <p class="font-bold text-brand-100 uppercase">${t.type} Hizmeti</p>
-                            <p class="text-xs text-brand-300/70 mt-1">Bitiş: ${end.toLocaleTimeString()} (${t.durationMinutes} Dk)</p>
-                        </div>
-                        <span class="px-3 py-1 bg-green-500/20 text-green-400 text-xs rounded-lg font-bold flex items-center gap-2"><span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span> AKTİF</span>
-                    </div>
-                `;
-            });
+            myTimers.forEach(t => { container.innerHTML += `<div class="bg-brand-900/20 border border-brand-500/30 p-4 rounded-2xl flex justify-between items-center"><div><p class="font-bold text-brand-100 uppercase">${t.type} Hizmeti</p><p class="text-xs text-brand-300/70 mt-1">Bitiş: ${new Date(t.endTime).toLocaleTimeString()}</p></div><span class="px-3 py-1 bg-green-500/20 text-green-400 text-xs rounded-lg font-bold flex items-center gap-2"><span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span> AKTİF</span></div>`; });
         }
-
         function populateDropdowns() {
-            const giftSelect = document.getElementById('giftTarget');
-            const adminSelect = document.getElementById('adminBalanceTarget');
-            let options = '<option value="">Kullanıcı Seçin...</option>';
-            allUsers.forEach(u => { if(u.uid !== currentUserUid) options += `<option value="${u.uid}">${u.username} (${u.points} NPM)</option>`; });
-            if(giftSelect) giftSelect.innerHTML = options;
-            if(adminSelect && currentUserRole === 'admin') adminSelect.innerHTML = options;
+            const giftSelect = document.getElementById('giftTarget'), adminSelect = document.getElementById('adminBalanceTarget'); let options = '<option value="">Kullanıcı Seçin...</option>';
+            allUsers.forEach(u => { if(u.uid !== currentUserUid && !u.isLocked) options += `<option value="${u.uid}">${u.username} (${u.points} NPM)</option>`; });
+            if(giftSelect) giftSelect.innerHTML = options; if(adminSelect && currentUserRole === 'admin') adminSelect.innerHTML = options;
         }
-
         window.switchTab = (tabId) => {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hide'));
-            document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('bg-brand-500/10', 'text-brand-400'); el.classList.add('text-slate-400'); });
-            document.getElementById('content-' + tabId).classList.remove('hide');
-            const activeBtn = document.getElementById('tab-' + tabId);
-            activeBtn.classList.remove('text-slate-400'); activeBtn.classList.add('bg-brand-500/10', 'text-brand-400');
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hide')); document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('bg-brand-500/10', 'text-brand-400'); el.classList.add('text-slate-400'); });
+            document.getElementById('content-' + tabId).classList.remove('hide'); const activeBtn = document.getElementById('tab-' + tabId); activeBtn.classList.remove('text-slate-400'); activeBtn.classList.add('bg-brand-500/10', 'text-brand-400');
         };
-
-        // Existing Actions ported
-        window.sendGift = async () => { /* same as before */ };
-        window.redeemPromoCode = async () => { /* same as before */ };
-        window.adminManageBalance = async (type) => { /* same as before */ };
-        window.adminCreateCode = async () => { /* same as before */ };
-        async function logAction(action, details) { await setDoc(doc(collection(db, 'artifacts', appId, 'public', 'data', 'logs')), { action, details, timestamp: new Date().toISOString() }); }
-        async function sendNotification(target, type, message) { await setDoc(doc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications')), { target, type, message, timestamp: new Date().toISOString() }); }
-
-        // Redefined simplified versions for space (keeping logic exact)
         window.sendGift = async () => {
-            const tId = document.getElementById('giftTarget').value, amt = parseInt(document.getElementById('giftAmount').value), msgEl = document.getElementById('giftMsg');
-            if (!tId || isNaN(amt) || amt <= 0) return msgEl.textContent = "Hatalı giriş.";
+            const tId = document.getElementById('giftTarget').value, amt = parseInt(document.getElementById('giftAmount').value);
+            if (!tId || isNaN(amt) || amt <= 0) return showToast("Hatalı giriş.", "error");
             const tUser = allUsers.find(u => u.uid === tId), me = allUsers.find(u => u.uid === currentUserUid);
-            if(me.points < amt) return msgEl.textContent = "Yetersiz bakiye!";
-            await updateDoc(getDocRef('users', currentUserUid), { points: me.points - amt });
-            await updateDoc(getDocRef('users', tId), { points: tUser.points + amt });
-            await sendNotification(tUser.username, 'gift', `🎁 ${currentUsername} size ${amt} NPM hediye etti!`);
-            msgEl.textContent = "Gönderildi!"; setTimeout(()=>msgEl.textContent='', 3000);
+            if(me.points < amt) return showToast("Yetersiz bakiye!", "error");
+            await updateDoc(getDocRef('users', currentUserUid), { points: me.points - amt }); await updateDoc(getDocRef('users', tId), { points: tUser.points + amt });
+            await sendNotification(tUser.username, 'gift', `🎁 ${currentUsername} size ${amt} NPM hediye etti!`); showToast("Gönderildi!", "success"); document.getElementById('giftAmount').value='';
         };
         window.redeemPromoCode = async () => {
-            const cId = document.getElementById('promoCodeInput').value.trim().toUpperCase(), msgEl = document.getElementById('promoMsg');
-            const codeObj = allCodes.find(c => c.id === cId && c.active);
+            const cId = document.getElementById('promoCodeInput').value.trim().toUpperCase(), codeObj = allCodes.find(c => c.id === cId && c.active);
             if(codeObj) {
                 const me = allUsers.find(u => u.uid === currentUserUid);
-                await updateDoc(getDocRef('users', currentUserUid), { points: me.points + codeObj.value });
-                await deleteDoc(getDocRef('codes', codeObj.id));
-                msgEl.textContent = "Yüklendi!"; document.getElementById('promoCodeInput').value='';
-            } else msgEl.textContent = "Geçersiz kod!";
-            setTimeout(()=>msgEl.textContent='', 3000);
+                await updateDoc(getDocRef('users', currentUserUid), { points: me.points + codeObj.value }); await deleteDoc(getDocRef('codes', codeObj.id));
+                showToast(`${codeObj.value} NPM Yüklendi!`, "success"); document.getElementById('promoCodeInput').value='';
+            } else showToast("Geçersiz veya kullanılmış kod!", "error");
         };
         window.adminManageBalance = async (type) => {
-            const tId = document.getElementById('adminBalanceTarget').value, amt = parseInt(document.getElementById('adminBalanceAmount').value);
-            const tUser = allUsers.find(u => u.uid === tId);
-            if(!tUser || !amt) return;
-            let nPts = type === 'add' ? tUser.points + amt : Math.max(0, tUser.points - amt);
-            await updateDoc(getDocRef('users', tId), { points: nPts });
-            document.getElementById('adminBalanceAmount').value='';
+            const tId = document.getElementById('adminBalanceTarget').value, amt = parseInt(document.getElementById('adminBalanceAmount').value), tUser = allUsers.find(u => u.uid === tId);
+            if(!tUser || !amt) return; let nPts = type === 'add' ? tUser.points + amt : Math.max(0, tUser.points - amt);
+            await updateDoc(getDocRef('users', tId), { points: nPts }); showToast("Bakiye güncellendi.", "success"); document.getElementById('adminBalanceAmount').value='';
         };
         window.adminCreateCode = async () => {
-            let n = document.getElementById('newCodeName').value.trim().toUpperCase();
-            let a = parseInt(document.getElementById('newCodeAmount').value);
-            if(!a) return; if(!n) n = 'NPM-' + Math.floor(1000 + Math.random()*9000);
+            let n = document.getElementById('newCodeName').value.trim().toUpperCase(), a = parseInt(document.getElementById('newCodeAmount').value);
+            if(!a) return showToast("Miktar girin.", "error"); if(!n) n = 'NPM-' + Math.floor(1000 + Math.random()*9000);
             await setDoc(getDocRef('codes', n), { value: a, active: true, createdBy: currentUsername });
-            document.getElementById('newCodeAmount').value='';
+            showToast("Kod oluşturuldu.", "success"); document.getElementById('newCodeAmount').value=''; document.getElementById('newCodeName').value='';
         };
+        async function logAction(action, details) { await setDoc(doc(collection(db, 'artifacts', appId, 'public', 'data', 'logs')), { action, details, timestamp: new Date().toISOString() }); }
+        async function sendNotification(target, type, message) { await setDoc(doc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications')), { target, type, message, timestamp: new Date().toISOString() }); }
 
         initAuth();
     </script>
