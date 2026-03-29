@@ -733,7 +733,7 @@
             const reqRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'requests'));
             await setDoc(reqRef, { uid: activeUserId, username: currentUsername, type: type, details: details, price: price, escrow: price !== null ? price : 0, status: price !== null ? 'pending_admin' : 'pending_price', timestamp: new Date().toISOString() });
             await logAction('Talep', `${currentUsername}, ${type} talebi gönderdi.`); await sendNotification('admin', 'info', `YENİ TALEP: ${currentUsername} kullanıcısından onay bekleyen bir işlem var.`);
-            showToast(type === 'item' ? "Talep iletildi. Fiyat bekleyiniz." : "Puan emanete alındı. Onay bekleniyor.", "success"); switchTab('dashboard');
+            showToast(type === 'item' ? "Talep iletildi. Fiyat bekleyiniz." : "İşlem beklemeye alındı. Onay bekleniyor.", "success"); switchTab('dashboard');
         };
 
         // --- ADMIN / USER RESPONSES ---
